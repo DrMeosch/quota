@@ -89,8 +89,8 @@ const DEFAULTS: Record<CalculatedType, { pollInterval: number; baseUrl: string }
   anthropic_api: { pollInterval: HOUR, baseUrl: 'https://api.anthropic.com' },
 };
 
-/** Anthropic answers only for the last 365 days; one calendar year is always accepted. */
-const ANTHROPIC_MAX_CREDIT = 366 * DAY;
+/** Anthropic reports cost no older than 456 days. */
+const ANTHROPIC_MAX_CREDIT = 456 * DAY;
 
 /** Every problem found in the file. Texts name the place, not the value: it could be a misplaced secret. */
 export class ConfigError extends Error {
@@ -346,7 +346,7 @@ function readProvider(section: Section, defaults: Rules): Provider {
     schedule.repeat === 'none' &&
     schedule.expiresAt - schedule.startsAt > ANTHROPIC_MAX_CREDIT
   ) {
-    section.fail('expires_at', 'must be at most one year after starts_at, Anthropic reports no older cost');
+    section.fail('expires_at', 'must be at most 456 days after starts_at, Anthropic reports no older cost');
   }
   // Which keys are allowed depends on the type.
   if (known) section.refuseUnknown();

@@ -107,7 +107,7 @@ test('a manual value may reset at any time of day', () => {
   config([manual({ reset_at: '2027-01-01T12:30:00Z', repeat: 'weekly' })]);
 });
 
-test('a credit is limited to the year that Anthropic can report', () => {
+test('a credit is limited to the 456 days that Anthropic can report', () => {
   const credit = (expires_at: string) =>
     calculated({
       type: 'anthropic_api',
@@ -116,10 +116,10 @@ test('a credit is limited to the year that Anthropic can report', () => {
       starts_at: '2027-01-01T00:00:00Z',
       expires_at,
     });
-  config([credit('2028-01-01T00:00:00Z')]);
+  config([credit('2028-04-01T00:00:00Z')]);
   assert.match(
-    problems(() => config([credit('2028-03-01T00:00:00Z')])),
-    /at most one year/,
+    problems(() => config([credit('2028-04-02T00:00:00Z')])),
+    /at most 456 days/,
   );
 });
 
