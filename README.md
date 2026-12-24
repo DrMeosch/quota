@@ -49,13 +49,13 @@ Set `QUOTA_TOKEN` if not everyone on that network may read it.
 Because of these delays, calculated values are always marked `estimated`, and `data_until` says up to when spend is known.
 
 **OpenAI.** Only an organization owner can create an admin key. A normal project key cannot read costs.
-`project_ids` limits the budget to some projects.
+`project_ids` limits the budget to some projects. An ID that matches nothing, such as a mistyped one, counts as no spend and shows no error.
 
 **Anthropic.** The report covers organizations on the Claude Platform and is a beta interface.
+The report is not available to organizations with HIPAA enabled; use `source: manual` there.
 In a Claude Console organization, the usual case for the Claude API, an organization admin creates an Admin API key in the Claude Console.
 In a Claude Enterprise organization, the primary owner turns on the Analytics API in claude.ai and creates a key with the `read:analytics` scope there.
-It is not available to organizations with HIPAA enabled; use `source: manual` there.
-`workspace_ids` limits the budget to some workspaces.
+`workspace_ids` limits the budget to some workspaces and works only in Claude Console organizations. An ID that matches nothing, such as a mistyped one or any ID in a Claude Enterprise organization, counts as no spend and shows no error.
 
 **Azure.** Create the service principal with
 
@@ -99,7 +99,7 @@ All times are UTC and written like `2027-01-01T00:00:00Z`; durations like `5m`, 
 | `reset_at`, `repeat` | any one reset, past or future, and `monthly` or `weekly` |
 | `repeat: none`, `starts_at`, `expires_at` | a credit that expires once |
 | `scope` | Azure: `/subscriptions/<subscription id>` |
-| `project_ids`, `workspace_ids` | OpenAI, Anthropic: count only these |
+| `project_ids`, `workspace_ids` | OpenAI, Anthropic (Claude Console only): count only these; an ID that matches nothing counts as no spend |
 | `poll_interval` | how often to read |
 | `base_url`, `login_url` | another address of the interface, for example of a national Azure cloud; must be `https`, `http` is accepted only for `127.0.0.1`, `[::1]` and `localhost` |
 
