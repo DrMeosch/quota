@@ -103,11 +103,29 @@ test('a provider key goes over plain http only to this machine', () => {
   });
 });
 
+test('data_delay depends on the type and can be set, also to nothing', () => {
+  const delay = (changes: object) => {
+    const [provider] = config([calculated(changes)]).providers;
+    return provider?.source === 'calculated' && provider.dataDelay / 3_600_000;
+  };
+  const azure = { type: 'azure_subscription', scope: '/subscriptions/sub-1' };
+  assert.deepEqual([delay({}), delay({ type: 'anthropic_api' }), delay(azure)], [0, 4, 24]);
+  assert.deepEqual([delay({ ...azure, data_delay: '3d' }), delay({ ...azure, data_delay: '0h' })], [72, 0]);
+  assert.match(
+    problems(() => config([calculated({ data_delay: '4d' })])),
+    /data_delay: must be a duration like 5m, 4h or 7d, at most 3d/,
+  );
+  assert.match(
+    problems(() => config([calculated({ poll_interval: '0h' })])),
+    /poll_interval: must be .* above 0/,
+  );
+});
+
 test('a manual value may reset at any time of day', () => {
   config([manual({ reset_at: '2027-01-01T12:30:00Z', repeat: 'weekly' })]);
 });
 
-test('a credit is limited to the 456 days that Anthropic can report', () => {
+test('a credit is limited to the 365 days that Anthropic can report', () => {
   const credit = (expires_at: string) =>
     calculated({
       type: 'anthropic_api',
@@ -116,10 +134,10 @@ test('a credit is limited to the 456 days that Anthropic can report', () => {
       starts_at: '2027-01-01T00:00:00Z',
       expires_at,
     });
-  config([credit('2028-04-01T00:00:00Z')]);
+  config([credit('2028-01-01T00:00:00Z')]);
   assert.match(
-    problems(() => config([credit('2028-04-02T00:00:00Z')])),
-    /at most 456 days/,
+    problems(() => config([credit('2028-01-02T00:00:00Z')])),
+    /at most 365 days/,
   );
 });
 

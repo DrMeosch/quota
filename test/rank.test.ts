@@ -143,6 +143,34 @@ test('manual values go stale after stale_after or after a reset', () => {
   assert.equal(only([manual({ ...reset, as_of: '2027-01-15T00:00:00Z' })]).stale, false);
 });
 
+test('a manual value does not look better the older it gets', () => {
+  const weekly = manual({ remaining_percent: 78, as_of: '2027-01-12T00:00:00Z' });
+  Object.assign(weekly, { reset_at: '2027-01-18T00:00:00Z', repeat: 'weekly' });
+  const settings = config([weekly]);
+  for (const now of ['2027-01-12T00:00:00Z', '2027-01-15T00:00:00Z', '2027-01-17T23:00:00Z']) {
+    const entry = rankProviders(settings, new Map(), at(now))[0]!;
+    assert.deepEqual([entry.surplus, entry.group, entry.stale], [-7.72, 2, false], now);
+  }
+});
+
+test('an even pace has no surplus, however late the provider reports its cost', () => {
+  const evenly = (days: number, data_delay: string) => {
+    const azure = calculated({ type: 'azure_subscription', scope: '/subscriptions/sub-1', budget: 31, data_delay });
+    return Math.abs(only([azure], { 'provider:api': spent(days) }).surplus!);
+  };
+  // 15.5 days of January are over at NOW.
+  assert.equal(evenly(15.5, '0h'), 0);
+  assert.equal(evenly(14.5, '1d'), 0);
+  assert.equal(evenly(12.5, '3d'), 0);
+});
+
+test('a budget is not behind right after its reset because of the data delay', () => {
+  const azure = config([calculated({ type: 'azure_subscription', scope: '/subscriptions/sub-1' })]);
+  const now = JANUARY.start + 3_600_000;
+  const entry = rankProviders(azure, new Map([['provider:api', spent(0, { fetchedAt: now })]]), now)[0]!;
+  assert.deepEqual([entry.surplus, entry.group], [0, 2]);
+});
+
 test('a calculated value is stale after 3 poll intervals or when its reset has passed', () => {
   const api = [calculated({ poll_interval: '1h' })];
   assert.equal(only(api, { 'provider:api': spent(10, { fetchedAt: NOW - 3 * 3_600_000 }) }).stale, false);

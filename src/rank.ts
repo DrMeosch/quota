@@ -189,7 +189,7 @@ function providerAmount(provider: Provider, state: State | undefined, now: numbe
       ...empty,
       remaining,
       percent,
-      surplus: resetPassed ? null : surplusOf(percent, period, now),
+      surplus: resetPassed ? null : surplusOf(percent, period, Math.min(asOf, now)),
       fetchedAt: asOf,
       dataUntil: null,
       stale: resetPassed || now - asOf > provider.rules.stale_after,
@@ -206,7 +206,7 @@ function providerAmount(provider: Provider, state: State | undefined, now: numbe
     ...empty,
     remaining,
     percent,
-    surplus: resetPassed ? null : surplusOf(percent, period, now),
+    surplus: resetPassed ? null : surplusOf(percent, period, reading.fetchedAt - provider.dataDelay),
     fetchedAt: reading.fetchedAt,
     dataUntil: reading.dataUntil,
     stale: resetPassed || now - reading.fetchedAt > 3 * provider.pollInterval,
@@ -291,9 +291,10 @@ function durationText(time: number): string {
   return `${count} ${unit}${count === 1 ? '' : 's'}`;
 }
 
-function surplusOf(percent: number, period: Period | null | undefined, now: number): number | null {
+/** `asOf` is when `percent` was true: compared with a later time, an old value would look better every day. */
+function surplusOf(percent: number, period: Period | null | undefined, asOf: number): number | null {
   if (!period) return null;
-  const left = Math.min(Math.max(period.end - now, 0), period.end - period.start);
+  const left = Math.min(Math.max(period.end - asOf, 0), period.end - period.start);
   return exact(percent - (left * 100) / (period.end - period.start));
 }
 

@@ -4,7 +4,7 @@ import type { CalculatedProvider, Gateway } from '../src/config.ts';
 import { readBudget } from '../src/litellm.ts';
 import { READERS } from '../src/providers.ts';
 import { iso, periodAt } from '../src/time.ts';
-import { AZURE_LOGIN, type Cost, KEY_HASH, SECRETS, startFake } from './fake.ts';
+import { AZURE_LOGIN, type Cost, KEY_HASH, SECRETS, startFake, USD_RATE } from './fake.ts';
 import { at, calculated, config } from './helpers.ts';
 
 const fake = await startFake();
@@ -64,8 +64,10 @@ for (const kind of ['openai', 'anthropic', 'azure'] as const) {
   });
 
   test(`${kind}: another currency is refused`, async () => {
-    Object.assign(fake.state, { currency: 'EUR', costs: [cost(kind, '2027-01-02', 1)] });
-    await assert.rejects(read(kind), { message: 'the provider reports EUR, but the budget is in USD' });
+    fake.state.costs = [cost(kind, '2027-01-02', 1)];
+    await assert.rejects(read(kind, NOW, { currency: 'EUR' }), {
+      message: 'the provider reports USD, but the budget is in EUR',
+    });
   });
 
   test(`${kind}: a redirect is not followed`, async () => {
@@ -105,6 +107,18 @@ test('azure: a credit of two months is read in windows of 31 days', async () => 
   fake.state.costs = [cost('azure', '2027-01-31', 1), cost('azure', '2027-02-01', 2), cost('azure', '2027-02-02', 4)];
   const { spend } = await read('azure', '2027-02-10T10:00:00Z', credit('2027-01-01T00:00:00Z', '2027-03-01T00:00:00Z'));
   assert.equal(spend, 7);
+});
+
+test('azure: a subscription billed in EUR can have a budget in EUR or USD', async () => {
+  Object.assign(fake.state, {
+    currency: 'EUR',
+    costs: [cost('azure', '2027-01-02', 8), cost('azure', '2027-01-03', 4)],
+  });
+  assert.equal((await read('azure', NOW, { currency: 'EUR' })).spend, 12);
+  assert.equal((await read('azure', NOW, { currency: 'USD' })).spend, 12 * USD_RATE);
+  await assert.rejects(read('azure', NOW, { currency: 'GBP' }), {
+    message: 'the provider reports EUR, but the budget is in GBP',
+  });
 });
 
 test('only the chosen projects or workspaces count', async () => {

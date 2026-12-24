@@ -19,8 +19,9 @@ providers:
     models: [example-gpt-model]
     credential_env: AZURE_CREDENTIAL
     scope: /subscriptions/00000000-0000-0000-0000-000000000000
+    # data_delay: 24h # how late cost usually shows up
     budget: 200
-    currency: USD
+    currency: USD # or the billing currency, such as EUR, if no LiteLLM budget covers it
     reset_at: 2027-01-01T00:00:00Z # any one reset, past or future
     repeat: monthly # or weekly
 
