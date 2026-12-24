@@ -81,7 +81,8 @@ compose restart quota
 expect 'restart while every provider is down' '"value":78,.*"stale":false,"error":"cannot connect' /providers/openai "${json[@]}"
 
 old_image=$(docker inspect --format '{{.Image}}' "$(compose ps -q quota)")
-E2E_VERSION=2 compose up -d --build --quiet-build --wait quota
+# --no-deps: rebuilding the fake too can recreate it, and it would forget that the providers are down.
+E2E_VERSION=2 compose up -d --build --quiet-build --wait --no-deps quota
 new_image=$(docker inspect --format '{{.Image}}' "$(compose ps -q quota)")
 [ "$old_image" != "$new_image" ] || { echo 'FAILED: the image did not change'; exit 1; }
 expect 'new image while every provider is down' '"value":78,.*"stale":false,"error":"cannot connect' /providers/openai "${json[@]}"
