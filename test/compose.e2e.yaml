@@ -1,0 +1,28 @@
+# Used by e2e.sh on top of compose.yaml: made-up providers and secrets, no port on the host.
+services:
+  quota:
+    build:
+      labels:
+        version: ${E2E_VERSION:-1}
+    ports: !reset []
+    network_mode: service:fake
+    env_file: !reset []
+    volumes: !override
+      - config:/config:ro
+      - data:/data
+    environment:
+      TZ: America/Los_Angeles
+      QUOTA_TOKEN: fake-api-token-6666
+      OPENAI_KEY_FILE: /config/openai.key
+      ANTHROPIC_KEY: fake-anthropic-admin-key-2222
+      AZURE_LOGIN: '{"appId": "app", "password": "fake-azure-password-3333", "tenant": "tenant"}'
+      GATEWAY_KEY: fake-gateway-key-5555
+
+  fake:
+    build: ./test
+    init: true
+    volumes:
+      - config:/config
+
+volumes:
+  config:
