@@ -239,6 +239,20 @@ test('gateway: a smaller budget limits the entry, with its own percentage and re
   assert.equal(entry.reason, 'gateway budget agents: 20% left, resets in 2 days, on pace');
 });
 
+test('gateway: a budget does not look better the older its reading gets', () => {
+  const slow = { url: 'http://gateway', type: 'litellm', credential_env: 'KEY', poll_interval: '2d' };
+  const budgets = [{ kind: 'key', name: 'agents', covers: ['api'] }];
+  const settings = config([calculated({ poll_interval: '2d' })], { gateway: { ...slow, budgets } });
+  const states = new Map([
+    ['provider:api', spent(0)],
+    ['gateway:key:agents', budget(50, 25)],
+  ]);
+  for (const days of [0, 3, 6]) {
+    const entry = rankProviders(settings, states, NOW + days * DAY)[0]!;
+    assert.deepEqual([entry.limited_by, entry.surplus, entry.group, entry.stale], ['gateway', 0, 2, false], `${days}`);
+  }
+});
+
 test('gateway: a larger budget changes nothing', () => {
   const entry = only(
     [calculated()],

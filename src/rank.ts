@@ -256,7 +256,7 @@ function gatewayAmount(
       percent,
       unit: GATEWAY_CURRENCY,
       end: reading.end,
-      surplus: surplusOf(percent, period, now),
+      surplus: surplusOf(percent, period, reading.fetchedAt),
       fetchedAt: reading.fetchedAt,
     };
     const best = result.budget;

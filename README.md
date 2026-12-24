@@ -53,6 +53,7 @@ Because of these delays, calculated values are always marked `estimated`, and `d
 
 **Anthropic.** The report covers organizations on the Claude Platform and is a beta interface.
 The report is not available to organizations with HIPAA enabled; use `source: manual` there.
+It reaches back 365 days, so a credit with `repeat: none` can last at most that long.
 In a Claude Console organization, the usual case for the Claude API, an organization admin creates an Admin API key in the Claude Console.
 In a Claude Enterprise organization, the primary owner turns on the Analytics API in claude.ai and creates a key with the `read:analytics` scope there.
 `workspace_ids` limits the budget to some workspaces and works only in Claude Console organizations. An ID that matches nothing, such as a mistyped one or any ID in a Claude Enterprise organization, counts as no spend and shows no error.
@@ -194,7 +195,7 @@ The answer is JSON if `Accept` contains `application/json`, otherwise one line o
 
 - `status`: `ok`, `low`, `exhausted` or `unknown`.
 - `limited_by`: `gateway` if a LiteLLM budget is the smaller amount; amount, reset and surplus are then those of that budget. `provider` if the provider itself is low or exhausted.
-- `surplus`: % left minus the % of the period that was left when the value was true: at `as_of`, or `data_delay` before the last read. Above 0 means slower than an even pace.
+- `surplus`: % left minus the % of the period that was left when the value was true: at `as_of`, `data_delay` before the last read of a provider, or at the last read of a LiteLLM budget. Above 0 means slower than an even pace.
 - `lasts_until_reset`: whether the budget is on pace; `null` if that is not known.
 - `stale`: the value is older than 3 poll intervals, or a reset has passed since, or the gateway cannot be read.
 - `error`: the last problem while reading, even if an earlier value is still shown.

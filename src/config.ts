@@ -91,7 +91,7 @@ const DEFAULTS: Record<CalculatedType, { pollInterval: number; dataDelay: number
   anthropic_api: { pollInterval: HOUR, dataDelay: 4 * HOUR, baseUrl: 'https://api.anthropic.com' },
 };
 
-/** Anthropic reports cost only for the last 365 days. */
+/** How far back Anthropic reports cost: its guide says 365 days, its API reference 456. The smaller one is safe. */
 const ANTHROPIC_MAX_CREDIT = 365 * DAY;
 
 /** Every problem found in the file. Texts name the place, not the value: it could be a misplaced secret. */
