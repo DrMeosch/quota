@@ -7,7 +7,7 @@ providers:
     priority: 1
     models: [model-a]
     credential_env: OPENAI_KEY
-    base_url: http://fake:9000
+    base_url: http://127.0.0.1:9000
     budget: 100
     currency: USD
     reset_at: 2026-12-01T00:00:00Z
@@ -18,7 +18,7 @@ providers:
     priority: 2
     models: [model-b]
     credential_env: ANTHROPIC_KEY
-    base_url: http://fake:9000
+    base_url: http://127.0.0.1:9000
     budget: 100
     currency: USD
     reset_at: 2026-12-01T00:00:00Z
@@ -30,8 +30,8 @@ providers:
     models: [model-a, model-c]
     credential_env: AZURE_LOGIN
     scope: /subscriptions/fake
-    base_url: http://fake:9000
-    login_url: http://fake:9000
+    base_url: http://127.0.0.1:9000
+    login_url: http://127.0.0.1:9000
     budget: 100
     currency: USD
     reset_at: 2026-12-01T00:00:00Z
@@ -48,7 +48,7 @@ providers:
 
 gateway:
   type: litellm
-  url: http://fake:9000
+  url: http://127.0.0.1:9000
   credential_env: GATEWAY_KEY
   budgets:
     - kind: provider

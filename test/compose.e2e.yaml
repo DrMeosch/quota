@@ -5,6 +5,7 @@ services:
       labels:
         version: ${E2E_VERSION:-1}
     ports: !reset []
+    network_mode: service:fake
     env_file: !reset []
     volumes: !override
       - config:/config:ro

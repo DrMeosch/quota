@@ -99,7 +99,7 @@ All times are UTC and written like `2027-01-01T00:00:00Z`; durations like `5m`, 
 | `scope` | Azure: `/subscriptions/<subscription id>` |
 | `project_ids`, `workspace_ids` | OpenAI, Anthropic: count only these |
 | `poll_interval` | how often to read |
-| `base_url`, `login_url` | another address of the interface, for example of a national Azure cloud |
+| `base_url`, `login_url` | another address of the interface, for example of a national Azure cloud; must be `https`, `http` is accepted only for `127.0.0.1`, `[::1]` and `localhost` |
 
 A monthly reset on day 29 to 31 falls on the last day of shorter months.
 Calculated periods start and end at 00:00:00Z, because providers report whole UTC days.

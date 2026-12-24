@@ -185,13 +185,27 @@ class Section {
   }
 
   url(key: string, fallback?: string): string {
+    return this.address(key, 'an http or https URL without user name, query or fragment', () => true, fallback);
+  }
+
+  /** An address that receives a provider key: plain http only if the request never leaves the machine. */
+  secureUrl(key: string, fallback: string): string {
+    return this.address(
+      key,
+      'an https URL without user name, query or fragment (http only for 127.0.0.1, [::1] or localhost)',
+      (url) => url.protocol === 'https:' || ['127.0.0.1', '[::1]', 'localhost'].includes(url.hostname),
+      fallback,
+    );
+  }
+
+  private address(key: string, what: string, allow: (url: URL) => boolean, fallback?: string): string {
     const url = this.read(
       key,
-      'an http or https URL without user name, query or fragment',
+      what,
       (v) => {
         const parsed = typeof v === 'string' ? URL.parse(v) : null;
         const plain = parsed && !parsed.username && !parsed.password && !parsed.search && !parsed.hash;
-        return plain && /^https?:$/.test(parsed.protocol) ? parsed.href : null;
+        return plain && /^https?:$/.test(parsed.protocol) && allow(parsed) ? parsed.href : null;
       },
       fallback,
     );
@@ -316,12 +330,12 @@ function readProvider(section: Section, defaults: Rules): Provider {
     schedule: readSchedule(section, true),
     scope: '',
     only: [],
-    baseUrl: section.url('base_url', DEFAULTS[calculated].baseUrl),
+    baseUrl: section.secureUrl('base_url', DEFAULTS[calculated].baseUrl),
     loginUrl: '',
   };
   if (type === 'azure_subscription') {
     provider.scope = section.text('scope', '/subscriptions/<subscription id>', /^\/subscriptions\/[0-9A-Za-z-]+$/);
-    provider.loginUrl = section.url('login_url', 'https://login.microsoftonline.com');
+    provider.loginUrl = section.secureUrl('login_url', 'https://login.microsoftonline.com');
   } else {
     const key = type === 'openai_api' ? 'project_ids' : 'workspace_ids';
     if (section.has(key)) provider.only = section.names(key, 'IDs');

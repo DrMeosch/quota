@@ -87,9 +87,9 @@ function evaluate(
   const own = providerAmount(provider, state, now);
   // Outside its time a credit is gone for certain: neither the last poll nor the gateway matters.
   const gateway = own.note ? NO_GATEWAY : gatewayAmount(config, provider, states, now, filter?.model ?? null);
-  const errors = own.note ? [] : [state?.error, ...gateway.errors];
+  const errors = own.note ? [] : [state?.error, ...gateway.errors, ...gateway.warnings];
 
-  const ownStatus = statusOf(own.percent, rules);
+  const ownStatus = own.note ? 'exhausted' : statusOf(own.percent, rules);
   const budgetStatus = gateway.budget ? statusOf(gateway.budget.percent, rules) : 'unknown';
   // An exhausted budget blocks every call, even if the provider is unknown. A healthy one does not make it known.
   const status = ownStatus === 'unknown' && budgetStatus !== 'exhausted' ? 'unknown' : worse(ownStatus, budgetStatus);
@@ -215,10 +215,13 @@ interface GatewayAmount {
   /** The smallest budget that applies, null if none can be read. */
   budget: Amount | null;
   name: string;
+  /** Budgets that cannot be read. */
   errors: string[];
+  /** Failed polls of budgets whose last reading still counts. */
+  warnings: string[];
 }
 
-const NO_GATEWAY: GatewayAmount = { budget: null, name: '', errors: [] };
+const NO_GATEWAY: GatewayAmount = { budget: null, name: '', errors: [], warnings: [] };
 
 function gatewayAmount(
   config: Config,
@@ -227,7 +230,7 @@ function gatewayAmount(
   now: number,
   model: string | null,
 ): GatewayAmount {
-  const result: GatewayAmount = { ...NO_GATEWAY, errors: [] };
+  const result: GatewayAmount = { ...NO_GATEWAY, errors: [], warnings: [] };
   const applies = (budget: GatewayBudget) =>
     budget.covers.includes(provider.id) && (!budget.models || (model !== null && budget.models.includes(model)));
   for (const budget of config.gateway?.budgets.filter(applies) ?? []) {
@@ -242,6 +245,7 @@ function gatewayAmount(
       result.errors.push(`gateway budget ${budget.name}: ${state?.error ?? 'not read yet'}`);
       continue;
     }
+    if (state.error) result.warnings.push(`gateway budget ${budget.name}: ${state.error}`);
     const remaining = Math.max(reading.limit! - reading.spend, 0);
     const percent = percentOf(Math.min(remaining, reading.limit!), reading.limit!);
     const period = reading.start !== null && reading.end !== null ? { start: reading.start, end: reading.end } : null;

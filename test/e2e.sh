@@ -21,9 +21,9 @@ finish() {
 }
 trap finish EXIT
 
-# ask <path> [wget options]: one request from another container of the same network
+# ask <path> [wget options]: one request from the container whose network the app shares
 ask() {
-  compose exec -T fake wget -qO- --header "Authorization: Bearer $token" "${@:2}" "http://quota:8080$1" 2>&1
+  compose exec -T fake wget -qO- --header "Authorization: Bearer $token" "${@:2}" "http://127.0.0.1:8080$1" 2>&1
 }
 
 # expect <what> <pattern> <path> [wget options]: asks until the answer matches

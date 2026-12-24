@@ -182,6 +182,21 @@ test('a one-off credit before its start, in use, and from its expiry on', () => 
   );
 });
 
+test('a credit outside its time is exhausted even with thresholds of 0', () => {
+  const rules = { low_below: 0, exhausted_below: 0 };
+  const dates = { repeat: 'none', reset_at: undefined };
+  const expired = { ...dates, starts_at: '2027-01-01T00:00:00Z', expires_at: '2027-01-10T00:00:00Z' };
+  const coming = { ...dates, starts_at: '2027-01-20T00:00:00Z', expires_at: '2027-01-30T00:00:00Z' };
+  const providers = [
+    calculated({ ...rules, ...expired }),
+    calculated({ ...rules, ...coming, id: 'coming' }),
+    manual({ ...rules, ...expired }),
+  ];
+  for (const entry of rank(providers)) {
+    assert.deepEqual([entry.status, entry.group, entry.limited_by], ['exhausted', 6, 'provider'], entry.id);
+  }
+});
+
 test('gateway: a smaller budget limits the entry, with its own percentage and reset', () => {
   const end = at('2027-01-18T12:00:00Z');
   const entry = only(
@@ -244,6 +259,13 @@ test('gateway: if it cannot be read, the provider value is used and marked', () 
     assert.deepEqual([entry.remaining?.value, entry.status, entry.stale, entry.group], [60, 'ok', true, 5]);
     assert.match(entry.error!, /^gateway budget agents: /);
   }
+});
+
+test('gateway: a failed poll is shown while the last reading still counts', () => {
+  const cached = { ...budget(100, 80), error: 'credential rejected' };
+  const entry = only([calculated()], { 'provider:api': spent(10), 'gateway:key:agents': cached }, gateway({}));
+  assert.deepEqual([entry.remaining?.value, entry.stale, entry.group], [20, false, 3]);
+  assert.equal(entry.error, 'gateway budget agents: credential rejected');
 });
 
 test('gateway: the smallest of several budgets counts, a model budget only for its model', () => {

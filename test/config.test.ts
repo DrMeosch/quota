@@ -79,6 +79,30 @@ test('mistakes stop the start and name their place', () => {
   for (const [expected, action] of cases) assert.match(problems(action), expected);
 });
 
+test('a provider key goes over plain http only to this machine', () => {
+  const azure = (changes: object) =>
+    calculated({ type: 'azure_subscription', scope: '/subscriptions/sub-1', ...changes });
+  for (const key of ['base_url', 'login_url']) {
+    for (const url of ['https://example.test', 'http://127.0.0.1:9000', 'http://[::1]:9000', 'http://localhost:9000']) {
+      config([azure({ [key]: url })]);
+    }
+    for (const url of ['http://example.test', 'http://localhost.example.test', 'http://127.0.0.1.example.test']) {
+      assert.match(
+        problems(() => config([azure({ [key]: url })])),
+        new RegExp(`${key}: must be an https URL`),
+      );
+    }
+  }
+  config([calculated()], {
+    gateway: {
+      type: 'litellm',
+      url: 'http://litellm:4000',
+      credential_env: 'KEY',
+      budgets: [{ kind: 'key', name: 'agents', covers: ['api'] }],
+    },
+  });
+});
+
 test('a manual value may reset at any time of day', () => {
   config([manual({ reset_at: '2027-01-01T12:30:00Z', repeat: 'weekly' })]);
 });
