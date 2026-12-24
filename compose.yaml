@@ -1,0 +1,33 @@
+services:
+  quota:
+    build: .
+    restart: unless-stopped
+    ports:
+      # This host only. Containers in the same network use http://quota:8080.
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - type: bind
+        source: ./quota.yaml
+        target: /config/quota.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - data:/data
+    # Secrets as NAME=value, under the names that quota.yaml gives in credential_env.
+    env_file:
+      - path: .env
+        required: false
+    # Or as files, under NAME_FILE:
+    # environment:
+    #   AZURE_CREDENTIAL_FILE: /run/secrets/azure_credential
+    # secrets: [azure_credential]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  data:
+
+# secrets:
+#   azure_credential:
+#     file: ./azure-credential.json

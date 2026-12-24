@@ -1,0 +1,59 @@
+model_families:
+  first: [model-a, model-b]
+
+providers:
+  - id: openai
+    type: openai_api
+    priority: 1
+    models: [model-a]
+    credential_env: OPENAI_KEY
+    base_url: http://fake:9000
+    budget: 100
+    currency: USD
+    reset_at: 2026-12-01T00:00:00Z
+    repeat: monthly
+
+  - id: anthropic
+    type: anthropic_api
+    priority: 2
+    models: [model-b]
+    credential_env: ANTHROPIC_KEY
+    base_url: http://fake:9000
+    budget: 100
+    currency: USD
+    reset_at: 2026-12-01T00:00:00Z
+    repeat: monthly
+
+  - id: azure
+    type: azure_subscription
+    priority: 3
+    models: [model-a, model-c]
+    credential_env: AZURE_LOGIN
+    scope: /subscriptions/fake
+    base_url: http://fake:9000
+    login_url: http://fake:9000
+    budget: 100
+    currency: USD
+    reset_at: 2026-12-01T00:00:00Z
+    repeat: monthly
+
+  - id: by-hand
+    type: gemini_api
+    source: manual
+    priority: 4
+    models: [model-c]
+    remaining_percent: 60
+    as_of: 2026-12-01T00:00:00Z
+    stale_after: 3650d
+
+gateway:
+  type: litellm
+  url: http://fake:9000
+  credential_env: GATEWAY_KEY
+  budgets:
+    - kind: provider
+      name: azure
+      covers: [azure]
+    - kind: key
+      name: agents
+      covers: [openai]

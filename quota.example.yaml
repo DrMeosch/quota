@@ -1,0 +1,72 @@
+# Copy to quota.yaml and adjust. All times are UTC and end in Z.
+# Model IDs, amounts and names below are examples.
+
+recommendation: # each of these can also be set per provider
+  low_below: 15 # % left
+  exhausted_below: 5 # % left
+  pace_tolerance: 10 # how far behind an even pace still counts as on pace
+  use_first_above: 50 # surplus from which a budget would mostly go unused
+  stale_after: 7d # manual values only
+
+model_families:
+  claude: [claude-opus-5-6, claude-sonnet-5-6, claude-haiku-5-5]
+  gpt: [example-gpt-model]
+
+providers:
+  - id: azure
+    type: azure_subscription
+    priority: 1 # 1 = highest, default 100
+    models: [example-gpt-model]
+    credential_env: AZURE_CREDENTIAL
+    scope: /subscriptions/00000000-0000-0000-0000-000000000000
+    budget: 200
+    currency: USD
+    reset_at: 2027-01-01T00:00:00Z # any one reset, past or future
+    repeat: monthly # or weekly
+
+  - id: openai-api
+    type: openai_api
+    priority: 2
+    models: [example-gpt-model]
+    credential_env: OPENAI_ADMIN_KEY
+    # project_ids: [proj_example]    # default: the whole organization
+    budget: 150
+    currency: USD
+    reset_at: 2027-01-01T00:00:00Z
+    repeat: monthly
+
+  # A credit that expires once
+  - id: prepaid-credit
+    type: anthropic_api
+    models: [claude-opus-5-6, claude-sonnet-5-6, claude-haiku-5-5]
+    credential_env: ANTHROPIC_ADMIN_KEY
+    # workspace_ids: [wrkspc_example]
+    budget: 100
+    currency: USD
+    repeat: none
+    starts_at: 2026-12-01T00:00:00Z
+    expires_at: 2027-12-01T00:00:00Z
+
+  # A value entered by hand, possible for every type
+  - id: claude-subscription
+    type: anthropic_subscription
+    source: manual
+    models: [claude-opus-5-6, claude-sonnet-5-6, claude-haiku-5-5]
+    remaining_percent: 60 # or remaining, budget and currency
+    as_of: 2026-12-24T00:00:00Z
+    reset_at: 2026-12-28T09:00:00Z # optional, together with repeat
+    repeat: weekly
+
+# Optional: LiteLLM budgets that can block a call although the provider has credit left
+gateway:
+  type: litellm
+  url: http://litellm:4000
+  credential_env: GATEWAY_KEY
+  budgets:
+    - kind: provider # a LiteLLM provider budget, by its provider name
+      name: azure
+      covers: [azure]
+    - kind: key # a budget on a virtual key, by its alias or hash
+      name: agents
+      covers: [azure, openai-api]
+      models: [example-gpt-model] # optional: counts only when this model is asked for

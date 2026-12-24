@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      # Skips steps instead of the workflow, so that a required check always reports.
+      - name: Classify the change
+        id: change
+        run: |
+          files=$(git diff --no-renames --name-only HEAD^1 HEAD)
+          changed() { grep -qE "$1" <<<"$files"; }
+          if grep -qvE '\.md$|^LICENSE$' <<<"$files"; then echo code=true; fi >>"$GITHUB_OUTPUT"
+          if changed '^(Dockerfile|\.dockerignore|compose\.yaml|package.*\.json|test/(Dockerfile|fake\.ts|.*e2e.*)|\.github/.*)$'; then
+            echo image=true
+          fi >>"$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.change.outputs.code
+        with:
+          node-version: 26
+      - if: steps.change.outputs.code
+        run: npm ci
+      - if: steps.change.outputs.code
+        run: npm run check
+      - if: steps.change.outputs.code
+        run: npm test
+
+      # About a minute, so only when the image, the compose file or this test changed.
+      - if: steps.change.outputs.image
+        run: npm run e2e

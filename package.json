@@ -1,0 +1,25 @@
+{
+  "name": "quota",
+  "version": "1.0.0",
+  "description": "Shows what is left of each AI provider budget and ranks which one to use first",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.12"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "check": "biome check . && tsc",
+    "test": "node --test \"test/*.test.ts\"",
+    "e2e": "test/e2e.sh"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2"
+  }
+}
