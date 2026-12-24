@@ -18,7 +18,10 @@ const MAX_PAGES = 100;
 
 export const READERS: Record<CalculatedType, { read: Reader; needs: string }> = {
   openai_api: { read: readOpenAi, needs: 'an organization admin key that may read usage' },
-  anthropic_api: { read: readAnthropic, needs: 'an Admin API key or a key with the read:analytics scope' },
+  anthropic_api: {
+    read: readAnthropic,
+    needs: 'an Admin API key, or for Claude Enterprise a key with the read:analytics scope',
+  },
   azure_subscription: { read: readAzure, needs: 'the Cost Management Reader role on the subscription' },
 };
 

@@ -42,7 +42,7 @@ Set `QUOTA_TOKEN` if not everyone on that network may read it.
 | `type` | Read from | `credential_env` names | New spend shows up after | Read every |
 |---|---|---|---|---|
 | `openai_api` | organization costs | an organization admin key that may read usage | not stated by OpenAI, whole UTC days | 1 hour |
-| `anthropic_api` | analytics cost report | a key with only the `read:analytics` scope, or an Admin API key | usually 4 hours, up to 24 | 1 hour |
+| `anthropic_api` | analytics cost report | an Admin API key; for Claude Enterprise a key with the `read:analytics` scope | usually 4 hours, up to 24 | 1 hour |
 | `azure_subscription` | Cost Management | a service principal with the role Cost Management Reader | 8 to 24 hours, pay-as-you-go up to 72 | 4 hours |
 | LiteLLM `gateway` | provider and key budgets | a key of a user with the role `proxy_admin_viewer` | at once | 5 minutes |
 
@@ -52,6 +52,8 @@ Because of these delays, calculated values are always marked `estimated`, and `d
 `project_ids` limits the budget to some projects.
 
 **Anthropic.** The report covers organizations on the Claude Platform and is a beta interface.
+In a Claude Console organization, the usual case for the Claude API, an organization admin creates an Admin API key in the Claude Console.
+In a Claude Enterprise organization, the primary owner turns on the Analytics API in claude.ai and creates a key with the `read:analytics` scope there.
 It is not available to organizations with HIPAA enabled; use `source: manual` there.
 `workspace_ids` limits the budget to some workspaces.
 
