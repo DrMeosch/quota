@@ -12,6 +12,8 @@ export const SECRETS = {
   gateway: 'fake-gateway-key-5555',
 };
 export const AZURE_LOGIN = JSON.stringify({ appId: 'app', password: SECRETS.azurePassword, tenant: 'tenant' });
+/** What one unit of any other currency is worth in US dollars at the made-up Azure. */
+export const USD_RATE = 1.25;
 export const KEY_HASH = 'a'.repeat(64);
 
 export interface Cost {
@@ -120,11 +122,16 @@ export async function startFake(port = 0) {
     if (url.pathname.endsWith('/providers/Microsoft.CostManagement/query')) {
       if (request.method !== 'POST') return [405, {}];
       if (bearer !== SECRETS.azureToken) return [401, { error: { code: 'InvalidAuthenticationToken' } }];
-      const { timePeriod } = JSON.parse(body);
+      const { timePeriod, dataset } = JSON.parse(body);
+      const names = Object.values<{ name: string }>(dataset.aggregation).map((a) => a.name);
       const from = Date.parse(timePeriod.from);
       const to = Date.parse(timePeriod.to) + 1000;
       if (to - from > 31 * DAY) return [400, { error: { code: 'BadRequest' } }];
-      const rows = costs('azure', from, to).map((c) => [c.amount, Number(c.day.replaceAll('-', '')), state.currency]);
+      const rows = costs('azure', from, to).map((c) => [
+        ...names.map((name) => (name === 'CostUSD' && state.currency !== 'USD' ? c.amount * USD_RATE : c.amount)),
+        Number(c.day.replaceAll('-', '')),
+        state.currency,
+      ]);
       const page = Number(query.get('$skiptoken') ?? 0);
       const next = new URL(url);
       next.host = request.headers.host!;
@@ -133,7 +140,7 @@ export async function startFake(port = 0) {
         200,
         {
           properties: {
-            columns: [{ name: 'Cost' }, { name: 'UsageDate' }, { name: 'Currency' }],
+            columns: [...names, 'UsageDate', 'Currency'].map((name) => ({ name })),
             rows: rows.slice(page, page + 1),
             nextLink: page + 1 < rows.length ? next.href : null,
           },

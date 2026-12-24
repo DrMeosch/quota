@@ -90,13 +90,18 @@ async function readAzure(provider: CalculatedProvider, secret: string, period: P
   const { needs } = READERS.azure_subscription;
   const headers = { authorization: `Bearer ${await azureToken(provider, secret)}`, 'content-type': 'application/json' };
   const total = new Total(provider, period, now);
+  // Azure bills in a local currency, but can report the same cost in US dollars.
+  const aggregation = {
+    totalCost: { name: 'Cost', function: 'Sum' },
+    ...(provider.currency === 'USD' && { totalCostUSD: { name: 'CostUSD', function: 'Sum' } }),
+  };
   for (const window of windows(period, now)) {
     if (window.start > period.start) await new Promise((resolve) => setTimeout(resolve, AZURE_PAUSE));
     const body = JSON.stringify({
       type: 'ActualCost',
       timeframe: 'Custom',
       timePeriod: { from: iso(window.start), to: iso(window.end - SECOND) },
-      dataset: { granularity: 'Daily', aggregation: { totalCost: { name: 'Cost', function: 'Sum' } } },
+      dataset: { granularity: 'Daily', aggregation },
     });
     let url: string | null =
       `${provider.baseUrl}${provider.scope}/providers/Microsoft.CostManagement/query?api-version=2026-06-01`;
@@ -110,8 +115,10 @@ async function readAzure(provider: CalculatedProvider, secret: string, period: P
       ) as [number, number, number];
       if (Math.min(cost, day, currency) < 0)
         throw new ReadError('unexpected answer: a cost, date or currency column is missing');
+      const usd = columns.findIndex((column) => ['costusd', 'totalcostusd'].includes(column));
       for (const row of toList(answer.properties.rows, 'rows')) {
-        total.add(row[cost], row[currency], usageDate(row[day]));
+        const convert = provider.currency === 'USD' && usd >= 0 && row[currency] !== 'USD';
+        total.add(row[convert ? usd : cost], convert ? 'USD' : row[currency], usageDate(row[day]));
       }
       const { nextLink } = answer.properties;
       url = nextLink ? nextPage(nextLink, ++pages) : null;

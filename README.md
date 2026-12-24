@@ -53,6 +53,7 @@ Because of these delays, calculated values are always marked `estimated`, and `d
 
 **Anthropic.** The report covers organizations on the Claude Platform and is a beta interface.
 The report is not available to organizations with HIPAA enabled; use `source: manual` there.
+It reaches back 365 days, so a credit with `repeat: none` can last at most that long.
 In a Claude Console organization, the usual case for the Claude API, an organization admin creates an Admin API key in the Claude Console.
 In a Claude Enterprise organization, the primary owner turns on the Analytics API in claude.ai and creates a key with the `read:analytics` scope there.
 `workspace_ids` limits the budget to some workspaces and works only in Claude Console organizations. An ID that matches nothing, such as a mistyped one or any ID in a Claude Enterprise organization, counts as no spend and shows no error.
@@ -65,6 +66,8 @@ az ad sp create-for-rbac --name quota --role "Cost Management Reader" --scopes /
 
 and store the JSON it prints as the secret. quota uses `appId`, `password` and `tenant`.
 The budget covers the whole subscription, including everything in it that is not AI.
+`currency` is the billing currency of the subscription, or `USD`: Azure then converts the cost itself.
+A subscription billed in EUR therefore needs a budget in USD if a LiteLLM budget covers it.
 Cost Management does not support some offers, such as Azure Sponsorship, Azure for Students and classic CSP; use `source: manual` for those.
 
 **LiteLLM.** To read provider budgets the key needs the role `proxy_admin_viewer`, which can read but not change.
@@ -95,12 +98,13 @@ All times are UTC and written like `2027-01-01T00:00:00Z`; durations like `5m`, 
 | `priority` | 1 is highest, default 100 |
 | `source` | `calculated` (default) or `manual` |
 | `credential_env` | name of the variable that holds the secret |
-| `budget`, `currency` | the full amount of one period, in the currency the provider reports |
+| `budget`, `currency` | the full amount of one period, in the currency the provider reports (Azure: or in USD) |
 | `reset_at`, `repeat` | any one reset, past or future, and `monthly` or `weekly` |
 | `repeat: none`, `starts_at`, `expires_at` | a credit that expires once |
 | `scope` | Azure: `/subscriptions/<subscription id>` |
 | `project_ids`, `workspace_ids` | OpenAI, Anthropic (Claude Console only): count only these; an ID that matches nothing counts as no spend |
 | `poll_interval` | how often to read |
+| `data_delay` | how late spend usually shows up, at most `3d`; default `24h` for Azure, `4h` for Anthropic, `0h` for OpenAI. The surplus allows for it |
 | `base_url`, `login_url` | another address of the interface, for example of a national Azure cloud; must be `https`, `http` is accepted only for `127.0.0.1`, `[::1]` and `localhost` |
 
 A monthly reset on day 29 to 31 falls on the last day of shorter months.
@@ -108,6 +112,7 @@ Calculated periods start and end at 00:00:00Z, because providers report whole UT
 
 A `manual` entry has `as_of` and either `remaining_percent` or `remaining` with `budget` and `currency`.
 The reset keys are optional; without them the entry has no surplus.
+The surplus is the one at `as_of`, so it does not change until you enter a new value.
 
 ### `model_families`
 
@@ -190,7 +195,7 @@ The answer is JSON if `Accept` contains `application/json`, otherwise one line o
 
 - `status`: `ok`, `low`, `exhausted` or `unknown`.
 - `limited_by`: `gateway` if a LiteLLM budget is the smaller amount; amount, reset and surplus are then those of that budget. `provider` if the provider itself is low or exhausted.
-- `surplus`: % left minus the % of the period that is left. Above 0 means slower than an even pace.
+- `surplus`: % left minus the % of the period that was left when the value was true: at `as_of`, `data_delay` before the last read of a provider, or at the last read of a LiteLLM budget. Above 0 means slower than an even pace.
 - `lasts_until_reset`: whether the budget is on pace; `null` if that is not known.
 - `stale`: the value is older than 3 poll intervals, or a reset has passed since, or the gateway cannot be read.
 - `error`: the last problem while reading, even if an earlier value is still shown.

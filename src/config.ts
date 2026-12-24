@@ -30,6 +30,8 @@ export interface CalculatedProvider extends ProviderBase {
   type: CalculatedType;
   credentialEnv: string;
   pollInterval: number;
+  /** How late spend usually shows up at the provider. */
+  dataDelay: number;
   budget: number;
   currency: string;
   schedule: Schedule;
@@ -83,14 +85,14 @@ const DEFAULT_RULES: Rules = {
   stale_after: 7 * DAY,
 };
 
-const DEFAULTS: Record<CalculatedType, { pollInterval: number; baseUrl: string }> = {
-  azure_subscription: { pollInterval: 4 * HOUR, baseUrl: 'https://management.azure.com' },
-  openai_api: { pollInterval: HOUR, baseUrl: 'https://api.openai.com' },
-  anthropic_api: { pollInterval: HOUR, baseUrl: 'https://api.anthropic.com' },
+const DEFAULTS: Record<CalculatedType, { pollInterval: number; dataDelay: number; baseUrl: string }> = {
+  azure_subscription: { pollInterval: 4 * HOUR, dataDelay: DAY, baseUrl: 'https://management.azure.com' },
+  openai_api: { pollInterval: HOUR, dataDelay: 0, baseUrl: 'https://api.openai.com' },
+  anthropic_api: { pollInterval: HOUR, dataDelay: 4 * HOUR, baseUrl: 'https://api.anthropic.com' },
 };
 
-/** Anthropic reports cost no older than 456 days. */
-const ANTHROPIC_MAX_CREDIT = 456 * DAY;
+/** How far back Anthropic reports cost: its guide says 365 days, its API reference 456. The smaller one is safe. */
+const ANTHROPIC_MAX_CREDIT = 365 * DAY;
 
 /** Every problem found in the file. Texts name the place, not the value: it could be a misplaced secret. */
 export class ConfigError extends Error {
@@ -167,9 +169,9 @@ class Section {
     return time ?? 0;
   }
 
-  duration(key: string, fallback: number, max: number): number {
+  duration(key: string, fallback: number, max: number, allowZero = false): number {
     const units = { s: SECOND, m: MINUTE, h: HOUR, d: DAY };
-    const what = `a duration like 5m, 4h or 7d, above 0 and at most ${max / DAY}d`;
+    const what = `a duration like 5m, 4h or 7d, ${allowZero ? '' : 'above 0 and '}at most ${max / DAY}d`;
     const duration = this.read(
       key,
       what,
@@ -177,7 +179,7 @@ class Section {
         const match = typeof v === 'string' ? /^(\d+)([smhd])$/.exec(v) : null;
         if (!match) return null;
         const length = Number(match[1]) * units[match[2] as keyof typeof units];
-        return length > 0 && length <= max ? length : null;
+        return (length > 0 || allowZero) && length <= max ? length : null;
       },
       fallback,
     );
@@ -325,6 +327,7 @@ function readProvider(section: Section, defaults: Rules): Provider {
     type: calculated,
     credentialEnv: section.credential(),
     pollInterval: section.duration('poll_interval', DEFAULTS[calculated].pollInterval, 7 * DAY),
+    dataDelay: section.duration('data_delay', DEFAULTS[calculated].dataDelay, 3 * DAY, true),
     budget: section.number('budget', 'a number above 0', (n) => n > 0),
     currency: readCurrency(section),
     schedule: readSchedule(section, true),
@@ -346,7 +349,7 @@ function readProvider(section: Section, defaults: Rules): Provider {
     schedule.repeat === 'none' &&
     schedule.expiresAt - schedule.startsAt > ANTHROPIC_MAX_CREDIT
   ) {
-    section.fail('expires_at', 'must be at most 456 days after starts_at, Anthropic reports no older cost');
+    section.fail('expires_at', 'must be at most 365 days after starts_at, Anthropic reports no older cost');
   }
   // Which keys are allowed depends on the type.
   if (known) section.refuseUnknown();
@@ -414,7 +417,11 @@ function readGateway(section: Section, providers: Map<string, Provider>): Gatewa
       for (const provider of covered) {
         const currency = provider && currencyOf(provider);
         if (currency && currency !== GATEWAY_CURRENCY) {
-          entry.fail('covers', `${provider.id} uses ${currency}, but LiteLLM budgets are in ${GATEWAY_CURRENCY}`);
+          const hint = provider.type === 'azure_subscription' ? `; its budget can be in ${GATEWAY_CURRENCY} too` : '';
+          entry.fail(
+            'covers',
+            `${provider.id} uses ${currency}, but LiteLLM budgets are in ${GATEWAY_CURRENCY}${hint}`,
+          );
         }
       }
       for (const model of budget.models ?? []) {
