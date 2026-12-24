@@ -227,6 +227,7 @@ test('gateway: smaller in amount but healthier in %, the worse status applies', 
     [entry.limited_by, entry.remaining?.value, entry.remaining_percent, entry.status],
     ['gateway', 90, 90, 'low'],
   );
+  assert.equal(entry.reason, 'gateway budget agents: 90% left, resets in 16 days, the provider itself has 10% left');
 });
 
 test('gateway: larger in amount but worse in %, the worse status applies and is explained', () => {

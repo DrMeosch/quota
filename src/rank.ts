@@ -104,6 +104,8 @@ function evaluate(
   else if (stale) verdict = 'gateway budget cannot be read';
   else if (!byGateway && status !== ownStatus) {
     verdict = `gateway budget ${gateway.name} has ${percentText(gateway.budget!.percent!)} left`;
+  } else if (byGateway && status !== budgetStatus) {
+    verdict = `the provider itself has ${percentText(own.percent!)} left`;
   } else if (group === 2 && surplus === null) verdict = undefined;
   const oneOff = provider.schedule?.repeat === 'none' && !byGateway;
   const reason = [
