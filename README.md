@@ -219,8 +219,8 @@ Of several LiteLLM budgets, the one with the least left counts.
 
 - The last value of every provider is in the volume `data` and is served again right after a restart, an update or a crash, even if the provider is down at that moment.
 - A failing provider never breaks the answer. Its last value stays with `error` set and becomes `stale` after 3 poll intervals. Without any value it is `unknown`.
-- After a failure quota tries again after 1 minute, then waits twice as long each time, up to the poll interval, and at least as long as the provider asks for.
-- A new `budget` in `quota.yaml` applies at once. A new period, scope, address, currency or credential name starts without a value until the first successful read.
+- After a failure quota tries again after 1 minute, then waits twice as long each time, up to the poll interval (when rate limited up to 1 hour, if that is longer), and at least as long as the provider asks for.
+- A new `budget` in `quota.yaml` applies at once. A new period, scope, project or workspace filter, address, currency or credential name starts without a value until the first successful read.
 - History is kept for 90 days in the SQLite file, in the table `readings`.
 
 ## Development
